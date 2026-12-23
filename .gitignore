@@ -1,0 +1,8 @@
+.venv/
+.runtime/
+artifacts/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.miora
+.workbuddy/

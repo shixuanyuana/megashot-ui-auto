@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI 自动化测试看板 - 赛事云导播平台</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f3f6fb;
+    --panel: #ffffff;
+    --line: #e3ebf5;
+    --text: #1e2a3a;
+    --muted: #64748b;
+    --brand: #1b5fd9;
+    --brand-soft: #eaf2ff;
+    --pass: #15803d;
+    --pass-bg: #e7f7ed;
+    --fail: #c62828;
+    --fail-bg: #fdecec;
+    --skip: #b45309;
+    --skip-bg: #fdf3e2;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.55; }
+  code { font-family: Consolas, "SFMono-Regular", Menlo, monospace; background: #eef3fb; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 28px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .logo { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #1b5fd9, #2bb3c0); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; flex: none; }
+  .brand h1 { margin: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+  .top-right { display: flex; align-items: center; gap: 10px; flex: none; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; background: #eef3fb; color: #36507a; }
+  .pill.running { background: var(--brand-soft); color: var(--brand); }
+  .pill.running::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  main { max-width: 1360px; margin: 0 auto; padding: 20px 28px 48px; display: flex; flex-direction: column; gap: 18px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 10px rgba(30, 60, 110, .04); }
+  .run-panel { display: flex; flex-direction: column; gap: 10px; }
+  .run-form { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12.5px; color: var(--muted); }
+  .field input { width: 200px; height: 36px; padding: 0 11px; border: 1px solid #cfdaea; border-radius: 8px; font-size: 14px; outline: none; background: #fff; }
+  .field input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(27, 95, 217, .12); }
+  .check { display: inline-flex; align-items: center; gap: 6px; height: 36px; font-size: 13px; color: #3b4d66; cursor: pointer; }
+  .actions { display: flex; gap: 10px; margin-left: auto; }
+  .btn { height: 36px; padding: 0 18px; border-radius: 8px; border: 1px solid #c9d7ea; background: #fff; color: #23405f; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: #154fb8; color: #fff; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn.small { height: 30px; padding: 0 12px; font-size: 13px; }
+  .hint { margin: 0; font-size: 12.5px; color: #8a5a00; background: #fff7e6; border: 1px solid #f5deb3; border-radius: 8px; padding: 8px 12px; }
+  .run-banner { background: #0f172a; color: #d7e3f7; border-radius: 12px; padding: 14px 16px; }
+  .run-banner .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 13px; }
+  .run-banner pre { margin: 0; max-height: 220px; overflow: auto; font-family: Consolas, Menlo, monospace; font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-all; color: #b9c9e4; }
+  .stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .stat .label { font-size: 12.5px; color: var(--muted); }
+  .stat .value { font-size: 26px; font-weight: 700; line-height: 1.3; margin-top: 2px; }
+  .stat .value.pass { color: var(--pass); }
+  .stat .value.fail { color: var(--fail); }
+  .stat .value.skip { color: var(--skip); }
+  .stat .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .section-head h2 { margin: 0; font-size: 16px; }
+  .section-head .tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .search { height: 32px; width: 220px; padding: 0 10px; border: 1px solid #cfdaea; border-radius: 8px; outline: none; font-size: 13px; }
+  .search:focus { border-color: var(--brand); }
+  .chips { display: inline-flex; background: #eef3fb; border-radius: 8px; padding: 3px; gap: 2px; }
+  .chip { border: 0; background: transparent; padding: 4px 12px; border-radius: 6px; font-size: 13px; color: #44607f; cursor: pointer; }
+  .chip.active { background: #fff; color: var(--brand); font-weight: 600; box-shadow: 0 1px 4px rgba(20, 50, 100, .12); }
+  .group { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
+  .group:last-child { margin-bottom: 0; }
+  .group-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 14px; background: #f7faff; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; color: #2b466b; }
+  .group-head .meta { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  .t-row { display: grid; grid-template-columns: 66px minmax(0, 1fr) 86px; gap: 12px; align-items: start; padding: 10px 14px; border-bottom: 1px solid #eef3f9; cursor: default; }
+  .t-row:last-child { border-bottom: 0; }
+  .t-row.has-msg { cursor: pointer; }
+  .t-row.has-msg:hover { background: #fbfdff; }
+  .t-row .name { font-weight: 600; color: #1e2a3a; word-break: break-all; }
+  .t-row .doc { color: var(--muted); font-size: 12.5px; margin-top: 2px; word-break: break-word; }
+  .t-row .code { color: #8494ab; font-size: 12px; margin-top: 2px; font-family: Consolas, Menlo, monospace; word-break: break-all; }
+  .t-row .dur { text-align: right; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+  .status { display: inline-flex; align-items: center; justify-content: center; padding: 2px 0; width: 52px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .status.passed { color: var(--pass); background: var(--pass-bg); }
+  .status.failed, .status.error { color: var(--fail); background: var(--fail-bg); }
+  .status.skipped { color: var(--skip); background: var(--skip-bg); }
+  .status.pending { color: var(--muted); background: #eef3fb; }
+  .msg { margin: 8px 0 2px; padding: 10px 12px; background: #fbf4f4; border: 1px solid #f3d6d6; border-radius: 8px; color: #7f1d1d; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; font-family: Consolas, Menlo, monospace; max-height: 320px; overflow: auto; }
+  .empty { color: var(--muted); padding: 18px 6px; text-align: center; }
+  #reportFrame { width: 100%; height: 620px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .tour-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .shot { margin: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; cursor: zoom-in; }
+  .shot img { display: block; width: 100%; height: 168px; object-fit: cover; object-position: top left; background: #f1f5fa; }
+  .shot figcaption { padding: 8px 10px 10px; font-size: 12.5px; color: var(--muted); }
+  .shot figcaption b { display: block; color: #23405f; font-family: Consolas, Menlo, monospace; font-size: 12px; margin-bottom: 2px; }
+  .lightbox { position: fixed; inset: 0; background: rgba(8, 16, 30, .86); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; z-index: 60; }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 96vw; max-height: 86vh; border-radius: 8px; box-shadow: 0 12px 44px rgba(0, 0, 0, .5); }
+  .lightbox .cap { color: #dbe7fa; font-size: 13px; }
+  @media (max-width: 1100px) { .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } .actions { margin-left: 0; } }
+  @media (max-width: 720px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } main { padding: 14px; } .top { padding: 14px; } .field input { width: 100%; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">▶</div>
+    <div>
+      <h1>赛事云导播平台 · UI 自动化测试看板</h1>
+      <p>被测站点 <code id="baseUrl"></code> · Playwright + pytest · 只做界面点击与断言</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <span class="pill" id="busyBadge" hidden>正在运行…</span>
+    <span class="pill" id="updatedPill">等待加载</span>
+  </div>
+</header>
+
+<main>
+  <section class="panel run-panel">
+    <div class="run-form">
+      <div class="field">
+        <label for="username">测试账号</label>
+        <input id="username" autocomplete="off" placeholder="z.megashot.cn 测试账号">
+      </div>
+      <div class="field">
+        <label for="password">密码</label>
+        <input id="password" type="password" autocomplete="new-password" placeholder="仅本次运行使用，不保存">
+      </div>
+      <label class="check"><input type="checkbox" id="headed"> 显示浏览器窗口</label>
+      <div class="actions">
+        <button class="btn primary" id="btnSuite">运行全部用例</button>
+        <button class="btn" id="btnTour">点击巡检截图</button>
+      </div>
+    </div>
+    <p class="hint" id="fileHint" hidden>当前是直接打开的静态页面，只能查看历史结果。如需在页面上触发运行，请在项目目录执行 <code>python dashboard_server.py</code>，然后访问 <code>http://127.0.0.1:8766/</code>。</p>
+  </section>
+
+  <section class="run-banner" id="runBanner" hidden>
+    <div class="head"><span id="runTitle">正在运行…</span><span id="runElapsed"></span></div>
+    <pre id="runLog"></pre>
+  </section>
+
+  <section class="stats" id="stats">
+    <div class="stat"><div class="label">用例总数</div><div class="value" id="statTotal">-</div><div class="sub" id="statMeta">尚未运行</div></div>
+    <div class="stat"><div class="label">通过</div><div class="value pass" id="statPassed">-</div><div class="sub">界面操作全部成功</div></div>
+    <div class="stat"><div class="label">失败 / 异常</div><div class="value fail" id="statFailed">-</div><div class="sub">展开用例可看堆栈</div></div>
+    <div class="stat"><div class="label">跳过</div><div class="value skip" id="statSkipped">-</div><div class="sub">缺少账号或数据</div></div>
+    <div class="stat"><div class="label">通过率</div><div class="value" id="statRate">-</div><div class="sub" id="statRateSub">通过 /（总数 - 跳过）</div></div>
+    <div class="stat"><div class="label">耗时</div><div class="value" id="statDuration">-</div><div class="sub" id="statMode">-</div></div>
+  </section>
+
+  <section class="panel" id="resultSection">
+    <div class="section-head">
+      <h2>用例执行明细</h2>
+      <div class="tools">
+        <input class="search" id="search" placeholder="搜索用例名称 / 说明">
+        <div class="chips" id="statusChips">
+          <button class="chip active" data-status="all">全部</button>
+          <button class="chip" data-status="passed">通过</button>
+          <button class="chip" data-status="failed">失败</button>
+          <button class="chip" data-status="skipped">跳过</button>
+        </div>
+      </div>
+    </div>
+    <div id="testGroups"></div>
+  </section>
+
+  <section class="panel" id="reportSection">
+    <div class="section-head">
+      <h2>测试报告（pytest-html）</h2>
+      <div class="tools">
+        <span class="muted" id="reportMeta"></span>
+        <a class="btn small" id="reportLink" target="_blank" rel="noopener">新窗口打开完整报告</a>
+      </div>
+    </div>
+    <div id="reportEmpty" class="empty" hidden>还没有生成测试报告，运行一次用例后即可在此查看。</div>
+    <iframe id="reportFrame" title="pytest-html 测试报告"></iframe>
+  </section>
+
+  <section class="panel" id="tourSection">
+    <div class="section-head">
+      <h2>页面点击巡检截图</h2>
+      <span class="muted" id="tourMeta"></span>
+    </div>
+    <div class="tour-grid" id="tourGrid"></div>
+    <div class="empty" id="tourEmpty" hidden>还没有巡检截图，点击“点击巡检截图”生成。</div>
+  </section>
+</main>
+
+<div class="lightbox" id="lightbox">
+  <img id="lbImg" alt="">
+  <div class="cap" id="lbCap"></div>
+</div>
+
+<script>
+const DATA = __DATA_JSON__;
+const $ = (sel) => document.querySelector(sel);
+const FILE_MODE = !location.protocol.startsWith("http");
+const STATUS_TEXT = { passed: "通过", failed: "失败", error: "异常", skipped: "跳过", pending: "等待" };
+const FILE_LABELS = {
+  "tests/test_01_login.py": "登录与登录校验",
+  "tests/test_02_navigation.py": "侧边栏导航",
+  "tests/test_03_recording_list.py": "录像列表与筛选",
+  "tests/test_04_toolbar.py": "工具栏与卡片操作",
+  "tests/test_05_views.py": "日程表与剪辑任务",
+  "tests/test_06_account.py": "账号菜单"
+};
+let currentFilter = "all";
+let keyword = "";
+let expanded = new Set();
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined && text !== null) node.textContent = text;
+  return node;
+}
+function fmtDur(seconds) {
+  if (seconds === null || seconds === undefined) return "-";
+  if (seconds >= 60) return Math.floor(seconds / 60) + " 分 " + Math.round(seconds % 60) + " 秒";
+  return Math.round(seconds * 10) / 10 + " 秒";
+}
+
+function renderMeta() {
+  $("#baseUrl").textContent = DATA.meta.base_url || "-";
+  $("#updatedPill").textContent = "页面生成于 " + (DATA.meta.generated_at || "-");
+  const run = DATA.run;
+  if (!run) {
+    $("#statMeta").textContent = "尚未运行";
+    return;
+  }
+  const t = run.totals || {};
+  $("#statTotal").textContent = t.total ?? 0;
+  $("#statPassed").textContent = t.passed ?? 0;
+  const failedTotal = (t.failed_total ?? ((t.failed || 0) + (t.error || 0)));
+  $("#statFailed").textContent = failedTotal;
+  $("#statSkipped").textContent = t.skipped ?? 0;
+  $("#statRate").textContent = (t.pass_rate ?? 0) + "%";
+  $("#statDuration").textContent = fmtDur(run.duration).replace(" 秒", "s").replace(" 分 ", "m ");
+  const modeLabel = run.mode === "tour" ? "截图巡检" : "UI 自动化";
+  $("#statMode").textContent = modeLabel + " · " + (run.mode === "tour" ? "全部通过" : ((run.exit_code === 0) ? "全部通过" : "存在失败"));
+  $("#statMeta").textContent = (run.finished_at || "-") + " 完成";
+}
+
+function renderTests() {
+  const host = $("#testGroups");
+  host.innerHTML = "";
+  const run = DATA.run;
+  if (!run || !Array.isArray(run.tests)) {
+    host.appendChild(el("div", "empty", "还没有运行记录，点击上方“运行全部用例”开始。"));
+    return;
+  }
+  const groups = {};
+  for (const test of run.tests) {
+    const matchesStatus = currentFilter === "all"
+      || (currentFilter === "failed" && (test.status === "failed" || test.status === "error"))
+      || test.status === currentFilter;
+    const hay = ((test.name || "") + " " + (test.doc || "") + " " + (test.nodeid || "")).toLowerCase();
+    const matchesKeyword = !keyword || hay.includes(keyword);
+    if (!matchesStatus || !matchesKeyword) continue;
+    const key = test.file || "其他";
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(test);
+  }
+  const entries = Object.entries(groups);
+  if (!entries.length) {
+    host.appendChild(el("div", "empty", "没有符合筛选条件的用例。"));
+    return;
+  }
+  for (const [file, tests] of entries) {
+    const passed = tests.filter((t) => t.status === "passed").length;
+    const box = el("div", "group");
+    const head = el("div", "group-head");
+    head.appendChild(el("span", "", FILE_LABELS[file] || file));
+    head.appendChild(el("span", "meta", file + " · " + passed + " / " + tests.length + " 通过"));
+    box.appendChild(head);
+    for (const test of tests) {
+      const row = el("div", "t-row" + (test.message ? " has-msg" : ""));
+      const pill = el("span", "status " + test.status, STATUS_TEXT[test.status] || test.status);
+      const main = el("div", "main");
+      main.appendChild(el("div", "name", test.name));
+      if (test.doc) main.appendChild(el("div", "doc", test.doc));
+      main.appendChild(el("div", "code", test.nodeid));
+      if (test.message && expanded.has(test.nodeid)) {
+        main.appendChild(el("pre", "msg", test.message));
+      }
+      const dur = el("div", "dur", fmtDur(test.duration));
+      row.append(pill, main, dur);
+      if (test.message) {
+        row.addEventListener("click", () => {
+          if (expanded.has(test.nodeid)) expanded.delete(test.nodeid); else expanded.add(test.nodeid);
+          renderTests();
+        });
+      }
+      box.appendChild(row);
+    }
+    host.appendChild(box);
+  }
+}
+
+function renderReport() {
+  const info = DATA.report || {};
+  const frame = $("#reportFrame");
+  const empty = $("#reportEmpty");
+  const link = $("#reportLink");
+  if (info.exists) {
+    frame.hidden = false;
+    empty.hidden = true;
+    link.hidden = false;
+    frame.src = "../report/report.html?t=" + Date.now();
+    link.href = "../report/report.html";
+    $("#reportMeta").textContent = "生成时间 " + info.time;
+  } else {
+    frame.hidden = true;
+    empty.hidden = false;
+    link.hidden = true;
+    $("#reportMeta").textContent = "暂无报告";
+  }
+}
+
+function renderTour() {
+  const tour = DATA.tour || { items: [] };
+  const grid = $("#tourGrid");
+  grid.innerHTML = "";
+  if (!tour.items.length) {
+    $("#tourEmpty").hidden = false;
+    $("#tourMeta").textContent = "暂无截图";
+    return;
+  }
+  $("#tourEmpty").hidden = true;
+  $("#tourMeta").textContent = "共 " + tour.items.length + " 张 · 点击放大";
+  for (const item of tour.items) {
+    const fig = el("figure", "shot");
+    const img = document.createElement("img");
+    img.src = "../tour/" + item.name;
+    img.alt = item.note || item.name;
+    img.loading = "lazy";
+    const cap = document.createElement("figcaption");
+    cap.appendChild(el("b", "", item.name));
+    cap.appendChild(document.createTextNode(item.note || ""));
+    fig.append(img, cap);
+    fig.addEventListener("click", () => {
+      $("#lbImg").src = img.src;
+      $("#lbCap").textContent = item.name + " · " + (item.note || "");
+      $("#lightbox").classList.add("open");
+    });
+    grid.appendChild(fig);
+  }
+}
+
+function setRunningUI(running, modeLabel) {
+  $("#busyBadge").hidden = !running;
+  $("#btnSuite").disabled = running;
+  $("#btnTour").disabled = running;
+  if (running) {
+    $("#runBanner").hidden = false;
+    $("#runTitle").textContent = modeLabel || "正在运行…";
+  }
+}
+
+async function pollState() {
+  try {
+    const res = await fetch("/api/state", { cache: "no-store" });
+    const state = await res.json();
+    if (state.running) {
+      setRunningUI(true, (state.mode_label || "正在运行") + " · 已用 " + state.elapsed_sec + " 秒");
+      $("#runLog").textContent = state.log || "";
+      $("#runLog").scrollTop = $("#runLog").scrollHeight;
+      setTimeout(pollState, 1500);
+    } else if (!$("#runBanner").hidden) {
+      $("#runElapsed").textContent = "已结束";
+      $("#runLog").textContent = state.log || $("#runLog").textContent;
+      if (state.error) $("#runLog").textContent += "\n" + state.error;
+      setRunningUI(false);
+      setTimeout(() => location.reload(), 1200);
+    }
+  } catch (err) {
+    setTimeout(pollState, 3000);
+  }
+}
+
+async function triggerRun(mode) {
+  const username = $("#username").value.trim();
+  const password = $("#password").value;
+  if (!username || !password) {
+    alert("请先填写测试账号和密码（仅用于本次运行，不会保存）");
+    return;
+  }
+  setRunningUI(true, mode === "tour" ? "正在点击巡检并截图…" : "正在运行全部用例…");
+  try {
+    const res = await fetch("/api/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode, headed: $("#headed").checked, username, password })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "启动失败");
+    pollState();
+  } catch (err) {
+    alert("启动失败：" + err.message);
+    setRunningUI(false);
+    $("#runBanner").hidden = true;
+  }
+}
+
+function bindEvents() {
+  let timer = null;
+  $("#search").addEventListener("input", (e) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { keyword = e.target.value.trim().toLowerCase(); renderTests(); }, 150);
+  });
+  document.querySelectorAll("#statusChips .chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll("#statusChips .chip").forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
+      currentFilter = chip.dataset.status;
+      renderTests();
+    });
+  });
+  $("#lightbox").addEventListener("click", () => $("#lightbox").classList.remove("open"));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#lightbox").classList.remove("open"); });
+  $("#btnSuite").addEventListener("click", () => triggerRun("suite"));
+  $("#btnTour").addEventListener("click", () => triggerRun("tour"));
+}
+
+function init() {
+  renderMeta();
+  renderTests();
+  renderReport();
+  renderTour();
+  bindEvents();
+  if (FILE_MODE) {
+    $("#fileHint").hidden = false;
+    $("#btnSuite").disabled = true;
+    $("#btnTour").disabled = true;
+  } else {
+    pollState();
+  }
+}
+init();
+</script>
+</body>
+</html>
