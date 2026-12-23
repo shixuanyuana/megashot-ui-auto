@@ -41,7 +41,7 @@ def test_login_empty_submit_shows_validation(page, settings):
 def test_login_wrong_password_rejected(page, settings, credentials):
     """错误密码登录被拒绝，提示“密码错误”且不保存 token。"""
     if not credentials:
-        pytest.skip("未提供测试环境账号密码")
+        pytest.fail("未提供测试环境账号密码：错误密码用例需要测试账号名", pytrace=False)
     lp = _open_login(page, settings)
     lp.login(credentials["username"], f"wrong_{int(time.time())}")
     expect(lp.messages.filter(has_text="密码错误").first).to_be_visible(timeout=10000)
@@ -51,19 +51,20 @@ def test_login_wrong_password_rejected(page, settings, credentials):
 
 
 @pytest.mark.login
+@pytest.mark.smoke
 def test_login_success_and_logout(page, settings, credentials):
     """正确账号登录成功进入平台，账号菜单可退出登录并回到登录页。"""
     if not credentials:
-        pytest.skip("未提供测试环境账号密码")
+        pytest.fail("未提供测试环境账号密码：登录成功用例需要真实测试账号", pytrace=False)
     lp = _open_login(page, settings)
     lp.login(credentials["username"], credentials["password"])
     page.wait_for_url(re.compile(r"^(?!.*?/login).*$"), timeout=20000)
-    page.wait_for_load_state("networkidle")
+    shell = ShellPage(page, settings.base_url)
+    shell.wait_ready(timeout=20000)
     assert page.evaluate("() => localStorage.getItem('token')")
     assert page.evaluate("() => localStorage.getItem('user')")
     expect(page.locator("a.nav-menu-link")).to_have_count(17)
 
-    shell = ShellPage(page, settings.base_url)
     popover = shell.open_user_menu()
     expect(popover).to_contain_text(credentials["username"])
     expect(popover.get_by_text("个人中心", exact=True)).to_be_visible()

@@ -18,22 +18,26 @@
     --pass-bg: #e7f7ed;
     --fail: #c62828;
     --fail-bg: #fdecec;
+    --warn: #b45309;
+    --warn-bg: #fdf3e2;
     --skip: #b45309;
     --skip-bg: #fdf3e2;
+    --run: #1b5fd9;
+    --run-bg: #eaf2ff;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { margin: 0; padding: 0; }
   body { font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.55; }
   code { font-family: Consolas, "SFMono-Regular", Menlo, monospace; background: #eef3fb; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  a { color: var(--brand); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 28px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
   .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
   .logo { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #1b5fd9, #2bb3c0); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; flex: none; }
   .brand h1 { margin: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
   .top-right { display: flex; align-items: center; gap: 10px; flex: none; }
-  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; background: #eef3fb; color: #36507a; }
-  .pill.running { background: var(--brand-soft); color: var(--brand); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; background: #eef3fb; color: #36507a; white-space: nowrap; }
   .pill.running::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); animation: blink 1s infinite; }
   @keyframes blink { 50% { opacity: .25; } }
   main { max-width: 1360px; margin: 0 auto; padding: 20px 28px 48px; display: flex; flex-direction: column; gap: 18px; }
@@ -56,6 +60,24 @@
   .run-banner { background: #0f172a; color: #d7e3f7; border-radius: 12px; padding: 14px 16px; }
   .run-banner .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 13px; }
   .run-banner pre { margin: 0; max-height: 220px; overflow: auto; font-family: Consolas, Menlo, monospace; font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-all; color: #b9c9e4; }
+  .batch-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .batch-card { display: flex; flex-direction: column; gap: 10px; }
+  .batch-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .batch-head h2 { margin: 0; font-size: 16px; }
+  .batch-body { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .kv { display: flex; gap: 8px; flex-wrap: wrap; }
+  .kv .k { color: var(--muted); flex: none; }
+  .kv .v { word-break: break-all; }
+  .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .badge.pass { color: var(--pass); background: var(--pass-bg); }
+  .badge.warn { color: var(--warn); background: var(--warn-bg); }
+  .badge.fail { color: var(--fail); background: var(--fail-bg); }
+  .badge.run { color: var(--run); background: var(--run-bg); }
+  .badge.na { color: var(--muted); background: #eef3fb; }
+  .notice { margin: 0; font-size: 12.5px; border-radius: 8px; padding: 8px 12px; border: 1px solid var(--line); background: #f7faff; color: #3b4d66; }
+  .notice.warn { background: #fff7e6; border-color: #f5deb3; color: #8a5a00; }
+  .notice.fail { background: #fdecec; border-color: #f3c6c6; color: #8f1d1d; }
+  .notice.history { background: #fff7e6; border-color: #f5deb3; color: #8a5a00; }
   .stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
   .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
   .stat .label { font-size: 12.5px; color: var(--muted); }
@@ -64,6 +86,9 @@
   .stat .value.fail { color: var(--fail); }
   .stat .value.skip { color: var(--skip); }
   .stat .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .stats-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .stats-head h2 { margin: 0; font-size: 16px; }
+  .stats-head .meta { color: var(--muted); font-size: 12.5px; }
   .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
   .section-head h2 { margin: 0; font-size: 16px; }
   .section-head .tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -77,7 +102,7 @@
   .group:last-child { margin-bottom: 0; }
   .group-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 14px; background: #f7faff; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; color: #2b466b; }
   .group-head .meta { font-weight: 400; color: var(--muted); font-size: 12.5px; }
-  .t-row { display: grid; grid-template-columns: 66px minmax(0, 1fr) 86px; gap: 12px; align-items: start; padding: 10px 14px; border-bottom: 1px solid #eef3f9; cursor: default; }
+  .t-row { display: grid; grid-template-columns: 66px minmax(0, 1fr) 86px; gap: 12px; align-items: start; padding: 10px 14px; border-bottom: 1px solid #eef3f9; }
   .t-row:last-child { border-bottom: 0; }
   .t-row.has-msg { cursor: pointer; }
   .t-row.has-msg:hover { background: #fbfdff; }
@@ -102,7 +127,12 @@
   .lightbox.open { display: flex; }
   .lightbox img { max-width: 96vw; max-height: 86vh; border-radius: 8px; box-shadow: 0 12px 44px rgba(0, 0, 0, .5); }
   .lightbox .cap { color: #dbe7fa; font-size: 13px; }
-  @media (max-width: 1100px) { .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } .actions { margin-left: 0; } }
+  .history-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .history-table th, .history-table td { padding: 8px 10px; border-bottom: 1px solid #eef3f9; text-align: left; vertical-align: top; }
+  .history-table th { color: var(--muted); font-weight: 500; background: #f8fbff; }
+  .history-table td .sub { color: var(--muted); font-size: 12px; margin-top: 2px; word-break: break-all; }
+  .history-table .links a { margin-right: 10px; }
+  @media (max-width: 1100px) { .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } .actions { margin-left: 0; } .batch-grid { grid-template-columns: 1fr; } }
   @media (max-width: 720px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } main { padding: 14px; } .top { padding: 14px; } .field input { width: 100%; } }
 </style>
 </head>
@@ -112,11 +142,11 @@
     <div class="logo">▶</div>
     <div>
       <h1>赛事云导播平台 · UI 自动化测试看板</h1>
-      <p>被测站点 <code id="baseUrl"></code> · Playwright + pytest · 只做界面点击与断言</p>
+      <p>被测站点 <code id="baseUrl"></code> · Playwright + pytest · 批次化归档与共享结论判定</p>
     </div>
   </div>
   <div class="top-right">
-    <span class="pill" id="busyBadge" hidden>正在运行…</span>
+    <span class="pill running" id="busyBadge" hidden>正在运行…</span>
     <span class="pill" id="updatedPill">等待加载</span>
   </div>
 </header>
@@ -135,6 +165,7 @@
       <label class="check"><input type="checkbox" id="headed"> 显示浏览器窗口</label>
       <div class="actions">
         <button class="btn primary" id="btnSuite">运行全部用例</button>
+        <button class="btn" id="btnSmoke">冒烟回归</button>
         <button class="btn" id="btnTour">点击巡检截图</button>
       </div>
     </div>
@@ -146,19 +177,43 @@
     <pre id="runLog"></pre>
   </section>
 
-  <section class="stats" id="stats">
-    <div class="stat"><div class="label">用例总数</div><div class="value" id="statTotal">-</div><div class="sub" id="statMeta">尚未运行</div></div>
-    <div class="stat"><div class="label">通过</div><div class="value pass" id="statPassed">-</div><div class="sub">界面操作全部成功</div></div>
-    <div class="stat"><div class="label">失败 / 异常</div><div class="value fail" id="statFailed">-</div><div class="sub">展开用例可看堆栈</div></div>
-    <div class="stat"><div class="label">跳过</div><div class="value skip" id="statSkipped">-</div><div class="sub">缺少账号或数据</div></div>
-    <div class="stat"><div class="label">通过率</div><div class="value" id="statRate">-</div><div class="sub" id="statRateSub">通过 /（总数 - 跳过）</div></div>
-    <div class="stat"><div class="label">耗时</div><div class="value" id="statDuration">-</div><div class="sub" id="statMode">-</div></div>
+  <section class="batch-grid">
+    <div class="panel batch-card" id="suiteCard">
+      <div class="batch-head">
+        <h2>自动化用例</h2>
+        <span class="badge na" id="suitePill">暂无记录</span>
+      </div>
+      <div class="batch-body" id="suiteBatchBody"><div class="muted">还没有运行记录。</div></div>
+    </div>
+    <div class="panel batch-card" id="tourCard">
+      <div class="batch-head">
+        <h2>点击巡检</h2>
+        <span class="badge na" id="tourPill">暂无记录</span>
+      </div>
+      <div class="batch-body" id="tourBatchBody"><div class="muted">还没有巡检记录。</div></div>
+    </div>
+  </section>
+
+  <section class="panel" id="statsSection">
+    <div class="stats-head">
+      <h2>运行概览</h2>
+      <span class="meta" id="statsMeta">尚未运行</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="label">选中用例</div><div class="value" id="statSelected">-</div><div class="sub" id="statSelectionMeta">-</div></div>
+      <div class="stat"><div class="label">通过</div><div class="value pass" id="statPassed">-</div><div class="sub">界面操作与断言成功</div></div>
+      <div class="stat"><div class="label">失败 / 异常</div><div class="value fail" id="statFailed">-</div><div class="sub">展开用例可看堆栈</div></div>
+      <div class="stat"><div class="label">跳过</div><div class="value skip" id="statSkipped">-</div><div class="sub">含跳过原因</div></div>
+      <div class="stat"><div class="label">已执行用例通过率</div><div class="value" id="statRate">-</div><div class="sub" id="statExecuted">已执行 - / 选中 -</div></div>
+      <div class="stat"><div class="label">耗时</div><div class="value" id="statDuration">-</div><div class="sub" id="statMode">-</div></div>
+    </div>
   </section>
 
   <section class="panel" id="resultSection">
     <div class="section-head">
       <h2>用例执行明细</h2>
       <div class="tools">
+        <span class="muted" id="resultBatchMeta"></span>
         <input class="search" id="search" placeholder="搜索用例名称 / 说明">
         <div class="chips" id="statusChips">
           <button class="chip active" data-status="all">全部</button>
@@ -176,20 +231,39 @@
       <h2>测试报告（pytest-html）</h2>
       <div class="tools">
         <span class="muted" id="reportMeta"></span>
-        <a class="btn small" id="reportLink" target="_blank" rel="noopener">新窗口打开完整报告</a>
+        <span class="badge warn" id="reportHistoryTag" hidden>历史批次</span>
+        <a class="btn small" id="reportLink" target="_blank" rel="noopener" hidden>新窗口打开完整报告</a>
       </div>
     </div>
-    <div id="reportEmpty" class="empty" hidden>还没有生成测试报告，运行一次用例后即可在此查看。</div>
-    <iframe id="reportFrame" title="pytest-html 测试报告"></iframe>
+    <div id="reportEmpty" class="empty" hidden>还没有可展示的测试报告，运行一次用例后即可在此查看。</div>
+    <iframe id="reportFrame" title="pytest-html 测试报告" hidden></iframe>
   </section>
 
   <section class="panel" id="tourSection">
     <div class="section-head">
       <h2>页面点击巡检截图</h2>
-      <span class="muted" id="tourMeta"></span>
+      <div class="tools">
+        <span class="muted" id="tourMeta"></span>
+        <span class="badge warn" id="tourHistoryTag" hidden>历史批次</span>
+        <a class="btn small" id="tourGalleryLink" target="_blank" rel="noopener" hidden>打开巡检画廊</a>
+      </div>
     </div>
     <div class="tour-grid" id="tourGrid"></div>
-    <div class="empty" id="tourEmpty" hidden>还没有巡检截图，点击“点击巡检截图”生成。</div>
+    <div class="empty" id="tourEmpty" hidden>还没有巡检截图。</div>
+  </section>
+
+  <section class="panel" id="historySection">
+    <div class="section-head">
+      <h2>运行批次历史</h2>
+      <span class="muted">按开始时间倒序，保留最近 40 个批次</span>
+    </div>
+    <table class="history-table" id="historyTable">
+      <thead>
+        <tr><th>时间</th><th>类型</th><th>批次</th><th>状态</th><th>结论 / 说明</th><th>耗时</th><th>结果</th></tr>
+      </thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+    <div class="empty" id="historyEmpty" hidden>暂无历史批次。</div>
   </section>
 </main>
 
@@ -202,14 +276,17 @@
 const DATA = __DATA_JSON__;
 const $ = (sel) => document.querySelector(sel);
 const FILE_MODE = !location.protocol.startsWith("http");
-const STATUS_TEXT = { passed: "通过", failed: "失败", error: "异常", skipped: "跳过", pending: "等待" };
+const STATUS_TEXT = { passed: "通过", failed: "失败", error: "异常", skipped: "跳过", pending: "未完成" };
 const FILE_LABELS = {
+  "tests/test_00_verdict_and_artifacts.py": "结果统计与批次判定",
   "tests/test_01_login.py": "登录与登录校验",
   "tests/test_02_navigation.py": "侧边栏导航",
   "tests/test_03_recording_list.py": "录像列表与筛选",
   "tests/test_04_toolbar.py": "工具栏与卡片操作",
   "tests/test_05_views.py": "日程表与剪辑任务",
-  "tests/test_06_account.py": "账号菜单"
+  "tests/test_06_account.py": "账号菜单",
+  "tests/test_07_offline_guards.py": "接口解析与页面内容校验",
+  "tests/test_08_offline_mocks.py": "离线接口 Mock 回归"
 };
 let currentFilter = "all";
 let keyword = "";
@@ -226,38 +303,132 @@ function fmtDur(seconds) {
   if (seconds >= 60) return Math.floor(seconds / 60) + " 分 " + Math.round(seconds % 60) + " 秒";
   return Math.round(seconds * 10) / 10 + " 秒";
 }
+function kv(k, v) {
+  const row = el("div", "kv");
+  row.appendChild(el("span", "k", k));
+  row.appendChild(el("span", "v", v));
+  return row;
+}
+function setPill(node, label, tone) {
+  node.textContent = label;
+  node.className = "badge " + (tone || "na");
+}
+function batchBaseBody(body, batch, extraLines) {
+  body.appendChild(kv("批次：", batch.run_id || "-"));
+  const when = (batch.started_at || "-") + (batch.finished_at ? " → " + batch.finished_at : " · 进行中");
+  body.appendChild(kv("时间：", when));
+  body.appendChild(kv("环境：", batch.base_url || "-"));
+  const verdict = batch.verdict || {};
+  body.appendChild(kv("结论：", (verdict.label || batch.status_label || "-") + (verdict.detail ? "（" + verdict.detail + "）" : "")));
+  if (batch.error) body.appendChild(kv("异常：", batch.error));
+  extraLines.forEach((line) => body.appendChild(line));
+}
+function renderBatchCards() {
+  const latestS = DATA.suite.latest;
+  const displayS = DATA.suite.display;
+  const suiteBody = $("#suiteBatchBody");
+  suiteBody.innerHTML = "";
+  if (!latestS) {
+    setPill($("#suitePill"), "暂无记录", "na");
+    suiteBody.appendChild(el("div", "muted", "还没有运行记录，填写账号密码后点击“运行全部用例”。"));
+  } else {
+    setPill($("#suitePill"), latestS.status_label || latestS.status, latestS.tone);
+    const v = latestS.verdict || {};
+    const lines = [];
+    if (v.label) lines.push(kv("共享结论：", v.label + (v.detail ? "（" + v.detail + "）" : "")));
+    if (latestS.totals && latestS.totals.selected !== undefined) {
+      lines.push(kv("执行统计：", "已执行 " + (latestS.totals.executed || 0) + " / 选中 " + (latestS.totals.selected || 0) + "（未选中 " + (latestS.totals.unselected || 0) + "）"));
+    }
+    if (latestS.selection && latestS.selection.markers) lines.push(kv("筛选：", latestS.selection.markers));
+    batchBaseBody(suiteBody, latestS, lines);
+    if (displayS && displayS.historical) {
+      suiteBody.appendChild(el("p", "notice history", "当前展示历史批次：" + displayS.note));
+    } else if (!displayS) {
+      suiteBody.appendChild(el("p", "notice fail", "本次运行没有可用结果，且暂无历史成功批次可展示：" + (latestS.error || latestS.status_label)));
+    } else if (latestS.status === "partial_skipped" || latestS.status === "all_skipped") {
+      suiteBody.appendChild(el("p", "notice warn", "注意：本次运行并非全部通过（" + latestS.status_label + "），未选中/跳过项不计入通过。"));
+    }
+  }
 
-function renderMeta() {
-  $("#baseUrl").textContent = DATA.meta.base_url || "-";
-  $("#updatedPill").textContent = "页面生成于 " + (DATA.meta.generated_at || "-");
-  const run = DATA.run;
-  if (!run) {
-    $("#statMeta").textContent = "尚未运行";
+  const latestT = DATA.tour.latest;
+  const displayT = DATA.tour.display;
+  const tourBody = $("#tourBatchBody");
+  tourBody.innerHTML = "";
+  if (!latestT) {
+    setPill($("#tourPill"), "暂无记录", "na");
+    tourBody.appendChild(el("div", "muted", "还没有巡检记录，填写账号密码后点击“点击巡检截图”。"));
+  } else {
+    setPill($("#tourPill"), latestT.status_label || latestT.status, latestT.tone);
+    const tv = latestT.verdict || {};
+    const lines = [];
+    if (tv.label) lines.push(kv("巡检结论：", tv.label + (tv.detail ? "（" + tv.detail + "）" : "")));
+    if (latestT.items) lines.push(kv("截图数量：", String(latestT.items.length)));
+    batchBaseBody(tourBody, latestT, lines);
+    if (displayT && displayT.historical) {
+      tourBody.appendChild(el("p", "notice history", "当前展示历史批次：" + displayT.note));
+    } else if (!displayT) {
+      tourBody.appendChild(el("p", "notice fail", "本次巡检没有可用结果，且暂无历史成功批次可展示：" + (latestT.error || latestT.status_label)));
+    }
+  }
+}
+function renderStats() {
+  const latest = DATA.suite.latest;
+  const display = DATA.suite.display;
+  const meta = $("#statsMeta");
+  if (!latest) {
+    meta.textContent = "尚未运行";
     return;
   }
-  const t = run.totals || {};
-  $("#statTotal").textContent = t.total ?? 0;
-  $("#statPassed").textContent = t.passed ?? 0;
-  const failedTotal = (t.failed_total ?? ((t.failed || 0) + (t.error || 0)));
-  $("#statFailed").textContent = failedTotal;
-  $("#statSkipped").textContent = t.skipped ?? 0;
-  $("#statRate").textContent = (t.pass_rate ?? 0) + "%";
-  $("#statDuration").textContent = fmtDur(run.duration).replace(" 秒", "s").replace(" 分 ", "m ");
-  const modeLabel = run.mode === "tour" ? "截图巡检" : "UI 自动化";
-  $("#statMode").textContent = modeLabel + " · " + (run.mode === "tour" ? "全部通过" : ((run.exit_code === 0) ? "全部通过" : "存在失败"));
-  $("#statMeta").textContent = (run.finished_at || "-") + " 完成";
+  if (!display) {
+    meta.textContent = "本次运行「" + (latest.status_label || latest.status) + "」，无可用结果或历史成功批次";
+    ["#statSelected", "#statPassed", "#statFailed", "#statSkipped", "#statRate", "#statDuration"].forEach((s) => { $(s).textContent = "-"; });
+    $("#statSelectionMeta").textContent = "-";
+    $("#statExecuted").textContent = "已执行 - / 选中 -";
+    $("#statMode").textContent = latest.status_label || "-";
+    return;
+  }
+  const t = display.totals || {};
+  const selected = t.selected ?? 0;
+  const unselected = t.unselected ?? 0;
+  const executed = t.executed ?? 0;
+  const passed = t.passed ?? 0;
+  const failed = t.failed_total ?? ((t.failed || 0) + (t.error || 0));
+  const skipped = t.skipped ?? 0;
+  const executedPassed = passed + (t.failed || 0) + (t.error || 0);
+  const rate = executedPassed ? Math.round(passed / executedPassed * 1000) / 10 : 0;
+  $("#statSelected").textContent = selected;
+  $("#statSelectionMeta").textContent = unselected ? "未选中 " + unselected + " 条（不计入待执行）" : "全量选中";
+  $("#statPassed").textContent = passed;
+  $("#statFailed").textContent = failed;
+  $("#statSkipped").textContent = skipped;
+  $("#statRate").textContent = rate + "%";
+  $("#statExecuted").textContent = "已执行 " + executed + " / 选中 " + selected;
+  $("#statDuration").textContent = fmtDur(display.duration).replace(" 秒", "s").replace(" 分 ", "m ");
+  const v = display.verdict || {};
+  $("#statMode").textContent = (v.label || display.status_label || "-") + (display.historical ? " · 历史批次" : "");
+  meta.textContent = display.historical
+    ? "当前展示历史成功批次 " + display.run_id + "（" + (display.finished_at || display.started_at) + "），非本次结果"
+    : "本次批次 " + display.run_id + " · " + (display.finished_at || display.started_at);
 }
-
 function renderTests() {
   const host = $("#testGroups");
   host.innerHTML = "";
-  const run = DATA.run;
-  if (!run || !Array.isArray(run.tests)) {
-    host.appendChild(el("div", "empty", "还没有运行记录，点击上方“运行全部用例”开始。"));
+  const display = DATA.suite.display;
+  const latest = DATA.suite.latest;
+  const batchMeta = $("#resultBatchMeta");
+  if (!display) {
+    batchMeta.textContent = latest ? "本次运行无可用用例明细" : "";
+    host.appendChild(el("div", "empty", latest ? "本次运行未完成或失败，没有可展示的用例明细。" : "还没有运行记录，点击上方“运行全部用例”开始。"));
+    return;
+  }
+  batchMeta.textContent = "展示批次 " + display.run_id + (display.historical ? "（历史批次）" : "") + " · " + (display.finished_at || "");
+  const tests = Array.isArray(display.tests) ? display.tests : [];
+  if (!tests.length) {
+    host.appendChild(el("div", "empty", display.results_exists === false ? "本次运行没有生成结果明细。" : "没有符合条件的用例。"));
     return;
   }
   const groups = {};
-  for (const test of run.tests) {
+  for (const test of tests) {
     const matchesStatus = currentFilter === "all"
       || (currentFilter === "failed" && (test.status === "failed" || test.status === "error"))
       || test.status === currentFilter;
@@ -273,14 +444,14 @@ function renderTests() {
     host.appendChild(el("div", "empty", "没有符合筛选条件的用例。"));
     return;
   }
-  for (const [file, tests] of entries) {
-    const passed = tests.filter((t) => t.status === "passed").length;
+  for (const [file, list] of entries) {
+    const passed = list.filter((t) => t.status === "passed").length;
     const box = el("div", "group");
     const head = el("div", "group-head");
     head.appendChild(el("span", "", FILE_LABELS[file] || file));
-    head.appendChild(el("span", "meta", file + " · " + passed + " / " + tests.length + " 通过"));
+    head.appendChild(el("span", "meta", file + " · " + passed + " / " + list.length + " 通过"));
     box.appendChild(head);
-    for (const test of tests) {
+    for (const test of list) {
       const row = el("div", "t-row" + (test.message ? " has-msg" : ""));
       const pill = el("span", "status " + test.status, STATUS_TEXT[test.status] || test.status);
       const main = el("div", "main");
@@ -303,42 +474,61 @@ function renderTests() {
     host.appendChild(box);
   }
 }
-
 function renderReport() {
-  const info = DATA.report || {};
+  const display = DATA.suite.display;
+  const latest = DATA.suite.latest;
   const frame = $("#reportFrame");
   const empty = $("#reportEmpty");
   const link = $("#reportLink");
-  if (info.exists) {
+  const tag = $("#reportHistoryTag");
+  const meta = $("#reportMeta");
+  if (display && display.report_exists && display.report_rel) {
     frame.hidden = false;
     empty.hidden = true;
     link.hidden = false;
-    frame.src = "../report/report.html?t=" + Date.now();
-    link.href = "../report/report.html";
-    $("#reportMeta").textContent = "生成时间 " + info.time;
+    tag.hidden = !display.historical;
+    frame.src = display.report_rel + "?t=" + Date.now();
+    link.href = display.report_rel;
+    meta.textContent = "批次 " + display.run_id + " · 生成于 " + (display.finished_at || "-");
   } else {
     frame.hidden = true;
+    frame.removeAttribute("src");
     empty.hidden = false;
     link.hidden = true;
-    $("#reportMeta").textContent = "暂无报告";
+    tag.hidden = true;
+    meta.textContent = latest && latest.status !== "all_passed" ? "本次运行未生成报告：" + (latest.error || latest.status_label) : "暂无报告";
+    empty.textContent = latest && latest.status !== "all_passed" && DATA.suite.display === null
+      ? "本次运行「" + (latest.status_label || latest.status) + "」没有生成可展示的测试报告。"
+      : "还没有可展示的测试报告，运行一次用例后即可在此查看。";
   }
 }
-
 function renderTour() {
-  const tour = DATA.tour || { items: [] };
+  const display = DATA.tour.display;
+  const latest = DATA.tour.latest;
   const grid = $("#tourGrid");
   grid.innerHTML = "";
-  if (!tour.items.length) {
+  const tag = $("#tourHistoryTag");
+  const gallery = $("#tourGalleryLink");
+  const meta = $("#tourMeta");
+  if (!display || !display.items || !display.items.length) {
+    tag.hidden = true;
+    gallery.hidden = true;
     $("#tourEmpty").hidden = false;
-    $("#tourMeta").textContent = "暂无截图";
+    $("#tourEmpty").textContent = latest && latest.status !== "completed"
+      ? "本次巡检「" + (latest.status_label || latest.status) + "」没有可用截图" + (DATA.tour.display ? "" : "，且暂无历史成功批次可展示。")
+      : "还没有巡检截图。";
+    meta.textContent = latest ? "批次 " + latest.run_id + " · " + (latest.status_label || latest.status) : "暂无截图";
     return;
   }
   $("#tourEmpty").hidden = true;
-  $("#tourMeta").textContent = "共 " + tour.items.length + " 张 · 点击放大";
-  for (const item of tour.items) {
+  tag.hidden = !display.historical;
+  gallery.hidden = !display.gallery_rel;
+  if (display.gallery_rel) gallery.href = display.gallery_rel;
+  meta.textContent = "批次 " + display.run_id + (display.historical ? "（历史批次）" : "") + " · 共 " + display.items.length + " 张 · " + (display.finished_at || "") + " · 点击放大";
+  for (const item of display.items) {
     const fig = el("figure", "shot");
     const img = document.createElement("img");
-    img.src = "../tour/" + item.name;
+    img.src = item.src;
     img.alt = item.note || item.name;
     img.loading = "lazy";
     const cap = document.createElement("figcaption");
@@ -353,17 +543,58 @@ function renderTour() {
     grid.appendChild(fig);
   }
 }
-
+function renderHistory() {
+  const body = $("#historyBody");
+  body.innerHTML = "";
+  const items = DATA.history || [];
+  $("#historyEmpty").hidden = items.length > 0;
+  for (const item of items) {
+    const tr = el("tr");
+    const when = el("td");
+    when.appendChild(el("div", "", (item.finished_at || item.started_at || "-")));
+    if (item.started_at && item.finished_at) when.appendChild(el("div", "sub", "开始 " + item.started_at));
+    tr.appendChild(when);
+    tr.appendChild(el("td", "", item.kind_label || "-"));
+    tr.appendChild(el("td", "", item.run_id || "-"));
+    const st = el("td");
+    st.appendChild(el("span", "badge " + (item.tone || "na"), item.status_label || item.status || "-"));
+    tr.appendChild(st);
+    const conclusion = el("td");
+    conclusion.appendChild(el("div", "", item.verdict_label || item.status_label || "-"));
+    if (item.verdict_detail) conclusion.appendChild(el("div", "sub", item.verdict_detail));
+    if (item.error) conclusion.appendChild(el("div", "sub", item.error));
+    tr.appendChild(conclusion);
+    tr.appendChild(el("td", "", fmtDur(item.duration)));
+    const links = el("td", "links");
+    if (item.report_rel) {
+      const a = el("a", "", "测试报告");
+      a.href = item.report_rel;
+      a.target = "_blank";
+      a.rel = "noopener";
+      links.appendChild(a);
+    }
+    if (item.gallery_rel) {
+      const a = el("a", "", "巡检画廊");
+      a.href = item.gallery_rel;
+      a.target = "_blank";
+      a.rel = "noopener";
+      links.appendChild(a);
+    }
+    if (!links.childNodes.length) links.appendChild(el("span", "muted", "-"));
+    tr.appendChild(links);
+    body.appendChild(tr);
+  }
+}
 function setRunningUI(running, modeLabel) {
   $("#busyBadge").hidden = !running;
   $("#btnSuite").disabled = running;
+  $("#btnSmoke").disabled = running;
   $("#btnTour").disabled = running;
   if (running) {
     $("#runBanner").hidden = false;
     $("#runTitle").textContent = modeLabel || "正在运行…";
   }
 }
-
 async function pollState() {
   try {
     const res = await fetch("/api/state", { cache: "no-store" });
@@ -384,7 +615,6 @@ async function pollState() {
     setTimeout(pollState, 3000);
   }
 }
-
 async function triggerRun(mode) {
   const username = $("#username").value.trim();
   const password = $("#password").value;
@@ -392,7 +622,7 @@ async function triggerRun(mode) {
     alert("请先填写测试账号和密码（仅用于本次运行，不会保存）");
     return;
   }
-  setRunningUI(true, mode === "tour" ? "正在点击巡检并截图…" : "正在运行全部用例…");
+  setRunningUI(true, mode === "tour" ? "正在点击巡检并截图…" : (mode === "smoke" ? "正在运行冒烟用例…" : "正在运行全部用例…"));
   try {
     const res = await fetch("/api/run", {
       method: "POST",
@@ -408,7 +638,6 @@ async function triggerRun(mode) {
     $("#runBanner").hidden = true;
   }
 }
-
 function bindEvents() {
   let timer = null;
   $("#search").addEventListener("input", (e) => {
@@ -426,18 +655,23 @@ function bindEvents() {
   $("#lightbox").addEventListener("click", () => $("#lightbox").classList.remove("open"));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#lightbox").classList.remove("open"); });
   $("#btnSuite").addEventListener("click", () => triggerRun("suite"));
+  $("#btnSmoke").addEventListener("click", () => triggerRun("smoke"));
   $("#btnTour").addEventListener("click", () => triggerRun("tour"));
 }
-
 function init() {
-  renderMeta();
+  $("#baseUrl").textContent = (DATA.meta && DATA.meta.base_url) || "-";
+  $("#updatedPill").textContent = "页面生成于 " + ((DATA.meta && DATA.meta.generated_at) || "-");
+  renderBatchCards();
+  renderStats();
   renderTests();
   renderReport();
   renderTour();
+  renderHistory();
   bindEvents();
   if (FILE_MODE) {
     $("#fileHint").hidden = false;
     $("#btnSuite").disabled = true;
+    $("#btnSmoke").disabled = true;
     $("#btnTour").disabled = true;
   } else {
     pollState();

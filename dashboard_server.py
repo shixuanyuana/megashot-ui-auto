@@ -33,7 +33,7 @@ from megashot_ui.config import ARTIFACTS, DASHBOARD_HTML, DASHBOARD_DIR, ENV_PAS
 from megashot_ui.dashboard import build_dashboard  # noqa: E402
 
 LOG_PATH = DASHBOARD_DIR / "run.log"
-MODE_LABELS = {"suite": "运行全部用例", "tour": "点击巡检截图"}
+MODE_LABELS = {"suite": "运行全部用例", "smoke": "运行冒烟用例", "tour": "点击巡检截图"}
 
 
 class Runner:
@@ -54,13 +54,15 @@ class Runner:
 
     def start(self, mode: str, headed: bool = False, username: str = "", password: str = "") -> None:
         if mode not in MODE_LABELS:
-            raise ValueError("mode 只能是 suite / tour")
+            raise ValueError("mode 只能是 suite / smoke / tour")
         with self._lock:
             if self.process is not None:
                 raise RuntimeError("已有任务正在运行，请等待完成")
             cmd = [sys.executable, "-u", str(ROOT / "run_ui.py")]
             if mode == "tour":
                 cmd.append("--tour")
+            elif mode == "smoke":
+                cmd.append("--smoke")
             if headed:
                 cmd.append("--headed")
 

@@ -1,4 +1,8 @@
-"""对真实测试环境做一次点击巡检，保存关键页面截图并生成画廊页。"""
+"""对真实测试环境做一次点击巡检，保存关键页面截图并生成画廊页。
+
+所有步骤使用显式可见性/状态等待（不依赖固定延迟或全站网络空闲），
+产物写入当前批次的独立目录（artifacts/runs/<run_id>/tour/），不再清空历史批次。
+"""
 from __future__ import annotations
 
 import random
@@ -8,12 +12,11 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from .pages import LoginPage, RecordingPage, ShellPage
+from .pages import LoginPage, RecordingPage, ShellPage, verify_route_content
 
 
 def _shot(page, out_dir: Path, name: str) -> None:
-    page.wait_for_timeout(350)
-    page.screenshot(path=str(out_dir / name), full_page=False)
+    page.screenshot(path=str(out_dir / name), full_page=False, animations="disabled")
 
 
 def run_tour(
@@ -26,9 +29,8 @@ def run_tour(
     if not credentials:
         raise SystemExit("点击巡检需要测试环境账号密码：--username/--password 或 MEGASHOT_USERNAME / MEGASHOT_PASSWORD")
 
+    out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    for old in out_dir.glob("*.png"):
-        old.unlink()
     steps: list[tuple[str, str]] = []
 
     with sync_playwright() as p:
@@ -45,11 +47,10 @@ def run_tour(
             # 2. 登录后进入直播预约首页
             login.login(credentials["username"], credentials["password"])
             page.wait_for_url(re.compile(r"^(?!.*?/login).*$"), timeout=20000)
-            page.wait_for_load_state("networkidle")
             shell = ShellPage(page, base_url)
+            shell.wait_ready(timeout=20000)
             shell.goto("/reservation")
-            expect(shell.nav_links.first).to_be_visible(timeout=15000)
-            page.wait_for_timeout(1200)
+            verify_route_content(page, "直播预约", "/reservation")
             _shot(page, out_dir, "02_reservation_home.png")
             steps.append(("02_reservation_home.png", "登录后进入直播预约页，左侧完整菜单"))
 
@@ -64,21 +65,26 @@ def run_tour(
             status_text = rp.status_badges.first.inner_text().strip() if items else ""
             if items:
                 target = str(items[0]["recording_name"])
-                rp.search_name(target)
+                result = rp.search_name(target)
+                assert result["items"], f"按名称 {target!r} 筛选结果为空"
                 expect(rp.card_by_title(target)).to_be_visible(timeout=15000)
                 _shot(page, out_dir, "04_filter_by_name.png")
                 steps.append(("04_filter_by_name.png", f"按录像名称筛选：{target}"))
-                rp.clear_filters()
-                expect(rp.cards).to_have_count(len(items), timeout=15000)
+                clear_result = rp.clear_filters()
+                expect(rp.cards).to_have_count(min(len(clear_result["items"]), 20), timeout=15000)
 
                 # 5. 按状态筛选
                 if status_text in ("未开始", "录制中", "处理中", "完成", "已取消", "失败"):
-                    rp.select_status(status_text)
+                    status_result = rp.select_status(status_text)
                     expect(rp.status_badges.first).to_have_text(status_text, timeout=15000)
+                    if status_result["items"]:
+                        expect(rp.cards).to_have_count(min(len(status_result["items"]), 20), timeout=15000)
+                    else:
+                        expect(rp.empty_state).to_be_visible(timeout=10000)
                     _shot(page, out_dir, "05_filter_by_status.png")
                     steps.append(("05_filter_by_status.png", f"按录像状态筛选：{status_text}"))
-                    rp.select_status("全部")
-                    expect(rp.cards).to_have_count(len(items), timeout=15000)
+                    all_result = rp.select_status("全部")
+                    expect(rp.cards).to_have_count(min(len(all_result["items"]), 20), timeout=15000)
 
             # 6. 空结果
             rp.search_name(f"UI自动化不存在_{random.randint(100000, 999999)}")
@@ -86,8 +92,8 @@ def run_tour(
             _shot(page, out_dir, "06_empty_state.png")
             steps.append(("06_empty_state.png", "按不存在的名称筛选时的空态“暂无录像数据”"))
             if items:
-                rp.clear_filters()
-                expect(rp.cards).to_have_count(len(items), timeout=15000)
+                clear_result = rp.clear_filters()
+                expect(rp.cards).to_have_count(min(len(clear_result["items"]), 20), timeout=15000)
 
             # 7. 收起筛选
             rp.collapse_filters()
@@ -97,20 +103,20 @@ def run_tour(
 
             # 8. 日程表（月 / 周）
             rp.switch_to_schedule()
+            expect(page.locator(".fc .fc-dayGridMonth-view").first).to_be_visible(timeout=15000)
             _shot(page, out_dir, "08_schedule_month.png")
             steps.append(("08_schedule_month.png", "日程表视图：月历"))
-            fc = page.locator(".fc")
+            fc = page.locator(".fc").first
             fc.locator(".fc-timeGridWeek-button").click()
-            page.wait_for_timeout(800)
+            expect(fc.locator(".fc-timeGridWeek-view").first).to_be_visible(timeout=15000)
             _shot(page, out_dir, "09_schedule_week.png")
             steps.append(("09_schedule_week.png", "日程表视图：周视图"))
             fc.locator(".fc-dayGridMonth-button").click()
-            page.wait_for_timeout(500)
+            expect(fc.locator(".fc-dayGridMonth-view").first).to_be_visible(timeout=15000)
             rp.switch_to_list()
 
             # 9. 剪辑任务抽屉
             drawer = rp.open_clip_tasks()
-            page.wait_for_timeout(800)
             _shot(page, out_dir, "10_clip_tasks_drawer.png")
             steps.append(("10_clip_tasks_drawer.png", "剪辑任务右侧抽屉：筛选条件、状态选项与任务表格"))
             rp.close_drawer(drawer)
@@ -141,7 +147,7 @@ def run_tour(
 
             # 13. 其他菜单页面
             rp.open_menu("球馆列表", "/venue/list", "场馆管理")
-            page.wait_for_timeout(1200)
+            verify_route_content(page, "球馆列表", "/venue/list")
             _shot(page, out_dir, "14_venue_list.png")
             steps.append(("14_venue_list.png", "侧边栏切换：球馆列表页"))
         finally:

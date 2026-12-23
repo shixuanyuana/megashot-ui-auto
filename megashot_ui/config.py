@@ -1,6 +1,7 @@
 """工程配置：被测站点地址、运行参数、凭据来源与产物目录。
 
 凭据只从命令行参数或环境变量读取，不落盘、不写进仓库。
+每次运行（自动化或巡检）都生成唯一 run_id，产物写入 artifacts/runs/<run_id>/。
 """
 from __future__ import annotations
 
@@ -11,12 +12,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ARTIFACTS = PROJECT_ROOT / "artifacts"
 RUNTIME = PROJECT_ROOT / ".runtime"
-REPORT_DIR = ARTIFACTS / "report"
-REPORT_HTML = REPORT_DIR / "report.html"
-TOUR_DIR = ARTIFACTS / "tour"
-RUN_DIR = ARTIFACTS / "run"
-RESULTS_JSON = RUN_DIR / "results.json"
-SCREENSHOT_DIR = ARTIFACTS / "screenshots"
+RUNS_DIR = ARTIFACTS / "runs"
 DASHBOARD_DIR = ARTIFACTS / "dashboard"
 DASHBOARD_HTML = DASHBOARD_DIR / "index.html"
 
@@ -27,6 +23,14 @@ ENV_BASE_URL = "MEGASHOT_BASE_URL"
 ENV_USERNAME = "MEGASHOT_USERNAME"
 ENV_PASSWORD = "MEGASHOT_PASSWORD"
 ENV_RUN_MODE = "MEGASHOT_RUN_MODE"
+ENV_RUN_ID = "MEGASHOT_RUN_ID"
+ENV_RUN_DIR = "MEGASHOT_RUN_DIR"
+ENV_MANIFEST = "MEGASHOT_MANIFEST"
+ENV_SELECTION = "MEGASHOT_SELECTION"
+
+KIND_SUITE = "suite"
+KIND_TOUR = "tour"
+KIND_LABELS = {KIND_SUITE: "自动化用例", KIND_TOUR: "点击巡检"}
 
 
 @dataclass(frozen=True)
@@ -53,6 +57,18 @@ def env_credentials() -> dict[str, str] | None:
     return None
 
 
+def run_dir(run_id: str) -> Path:
+    return RUNS_DIR / run_id
+
+
+def suite_dir(run_id: str) -> Path:
+    return run_dir(run_id) / KIND_SUITE
+
+
+def tour_dir(run_id: str) -> Path:
+    return run_dir(run_id) / KIND_TOUR
+
+
 def ensure_dirs() -> None:
-    for directory in (ARTIFACTS, RUNTIME, REPORT_DIR, TOUR_DIR, RUN_DIR, SCREENSHOT_DIR, DASHBOARD_DIR):
+    for directory in (ARTIFACTS, RUNTIME, RUNS_DIR, DASHBOARD_DIR):
         directory.mkdir(parents=True, exist_ok=True)
