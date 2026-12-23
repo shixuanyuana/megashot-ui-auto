@@ -7,6 +7,25 @@
 - 真实测试环境（`https://z.megashot.cn:9022`）：**40 passed，0 failed，0 skipped**，耗时约 2 分 30 秒
 - 点击巡检：**14 张**关键页面截图（含登录页、录像列表、筛选、空态、日程表、剪辑任务抽屉、自动刷新弹层、卡片菜单、账号菜单等）
 
+## 克隆到另一台电脑
+
+仓库公开地址：<https://github.com/shixuanyuana/megashot-ui-auto>
+
+```powershell
+# HTTPS 克隆（无需 GitHub 账号）
+git clone https://github.com/shixuanyuana/megashot-ui-auto.git
+cd megashot-ui-auto
+
+# 创建虚拟环境并安装依赖（Python 3.10+，本机需已安装 Edge 浏览器）
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# 运行全部用例（账号密码仅用于本次运行，不落盘）
+.\.venv\Scripts\python.exe run_ui.py --username 你的账号 --password 你的密码
+```
+
+> `artifacts/`（报告、看板、截图）和 `.venv/` 均不入库，克隆后重新运行会自动生成。
+
 ## 快速开始
 
 ```powershell
