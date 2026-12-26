@@ -33,7 +33,7 @@ from megashot_ui.config import ARTIFACTS, DASHBOARD_HTML, DASHBOARD_DIR, ENV_PAS
 from megashot_ui.dashboard import build_dashboard  # noqa: E402
 
 LOG_PATH = DASHBOARD_DIR / "run.log"
-MODE_LABELS = {"suite": "运行全部用例", "smoke": "运行冒烟用例", "tour": "点击巡检截图"}
+MODE_LABELS = {"plan": "自定义场景", "module": "模块回归", "case": "单条执行", "retry": "失败重跑", "suite": "运行全部用例", "business": "业务查询回归", "smoke": "运行冒烟用例", "tour": "点击巡检截图"}
 
 
 class Runner:
@@ -52,9 +52,9 @@ class Runner:
         with self._lock:
             return self.process is not None
 
-    def start(self, mode: str, headed: bool = False, username: str = "", password: str = "") -> None:
+    def start(self, mode: str, headed: bool = False, username: str = "", password: str = "", target: str | dict = "") -> None:
         if mode not in MODE_LABELS:
-            raise ValueError("mode 只能是 suite / smoke / tour")
+            raise ValueError("未知运行模式")
         with self._lock:
             if self.process is not None:
                 raise RuntimeError("已有任务正在运行，请等待完成")
@@ -63,10 +63,22 @@ class Runner:
                 cmd.append("--tour")
             elif mode == "smoke":
                 cmd.append("--smoke")
+            elif mode == "business":
+                cmd.extend(["-k", "test_business"])
             if headed:
                 cmd.append("--headed")
 
             env = os.environ.copy()
+            env.pop("MEGASHOT_SCENARIO", None)
+            if mode in ("module", "case", "retry", "plan"):
+                from megashot_ui.scenarios import resolve
+                ids, needs_login = resolve(mode, target)
+                if not needs_login:
+                    cmd.append("--public-only")
+                elif not (username and password):
+                    raise ValueError("请填写测试账号和密码")
+                env["MEGASHOT_SCENARIO"] = json.dumps(
+                    {"cases": ids, "scenario": mode, "target": target["name"] if mode == "plan" else target}, ensure_ascii=False)
             env["PYTHONUTF8"] = "1"
             env["PYTHONIOENCODING"] = "utf-8"
             for key in (ENV_USERNAME, ENV_PASSWORD):
@@ -225,7 +237,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if not username or not password:
             username, password = "", ""
         try:
-            RUNNER.start(mode, headed=headed, username=username, password=password)
+            RUNNER.start(mode, headed=headed, username=username, password=password, target=payload.get("target", ""))
         except RuntimeError as exc:
             self._json(409, {"error": str(exc)})
             return

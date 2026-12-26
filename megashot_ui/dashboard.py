@@ -212,7 +212,9 @@ def collect_dashboard_data() -> dict[str, Any]:
 
 def build_dashboard() -> Path:
     ensure_dirs()
+    from .scenarios import catalog
     data = collect_dashboard_data()
+    data["catalog"] = catalog()
     template = TEMPLATE.read_text(encoding="utf-8")
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     html = template.replace("__DATA_JSON__", payload, 1)

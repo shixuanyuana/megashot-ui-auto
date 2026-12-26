@@ -159,6 +159,9 @@ def _run_suite(args: argparse.Namespace) -> int:
         "markers": marker_expr,
         "source": "run_ui",
     }
+    selected = os.getenv("MEGASHOT_SCENARIO")
+    if selected:
+        selection.update(json.loads(selected))
     manifest = create_run(KIND_SUITE, base_url, selection=selection)
     run_id = str(manifest["run_id"])
     suite_path = suite_dir(run_id)
@@ -188,7 +191,7 @@ def _run_suite(args: argparse.Namespace) -> int:
 
     import pytest
 
-    print(f"[UI] 批次 {run_id} | 被测站点：{base_url} | 模式：{'冒烟' if args.smoke else ('公开检查' if args.public_only else '完整回归')}")
+    print(f"[UI] 批次 {run_id} | 被测站点：{base_url} | 模式：{'冒烟' if args.smoke else ('公开检查' if args.public_only else ('关键字筛选' if args.keyword else ('场景选择' if selected else '完整回归')))}")
     print("[UI] 执行 pytest：" + " ".join(pytest_args), flush=True)
     exit_from_pytest = 0
     try:

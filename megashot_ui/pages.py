@@ -630,7 +630,7 @@ class RecordingPage(ShellPage):
         expect(drawer.locator(".ant-drawer-title")).to_have_text("剪辑任务")
         expect(drawer.locator("thead").first).to_be_visible(timeout=10000)
         expect(
-            drawer.locator("tbody tr.ant-table-row").first.or_(drawer.get_by_text("暂无数据").first)
+            drawer.locator("tbody tr.ant-table-row").first.or_(drawer.locator("tr.ant-table-placeholder").get_by_text("暂无数据", exact=True).first)
         ).to_be_visible(timeout=10000)
         return drawer
 

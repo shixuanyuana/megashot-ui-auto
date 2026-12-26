@@ -165,10 +165,33 @@
       <label class="check"><input type="checkbox" id="headed"> 显示浏览器窗口</label>
       <div class="actions">
         <button class="btn primary" id="btnSuite">运行全部用例</button>
+        <button class="btn" id="btnBusiness">业务查询回归</button>
         <button class="btn" id="btnSmoke">冒烟回归</button>
         <button class="btn" id="btnTour">点击巡检截图</button>
       </div>
     </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center">
+      <strong>场景执行</strong>
+      <select id="moduleSelect" class="btn" aria-label="业务模块"></select>
+      <button class="btn" id="moduleRun">运行模块</button>
+      <select id="caseSelect" class="btn" style="max-width:min(430px,90%)" aria-label="测试用例"></select>
+      <button class="btn" id="caseRun">运行单条</button>
+      <button class="btn" id="retryRun">重跑最近失败项</button>
+    </div>
+    <details style="margin-top:14px">
+      <summary style="cursor:pointer">自定义业务场景</summary>
+      <p class="hint">在上方选择用例，点击加入。按测试目录顺序执行，场景名称和用例编号仅保存在当前浏览器。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <select class="btn" id="plans" aria-label="已保存场景"></select>
+        <input class="btn" id="planName" placeholder="场景名称" maxlength="60">
+        <button class="btn" id="addCase">加入所选用例</button>
+        <button class="btn" id="savePlan">保存场景</button>
+        <button class="btn" id="deletePlan">删除场景</button>
+        <button class="btn primary" id="runPlan">执行场景</button>
+      </div>
+      <ol id="planList"></ol>
+    </details>
+    <p class="hint" id="scenarioSummary"></p>
     <p class="hint" id="fileHint" hidden>当前是直接打开的静态页面，只能查看历史结果。如需在页面上触发运行，请在项目目录执行 <code>python dashboard_server.py</code>，然后访问 <code>http://127.0.0.1:8766/</code>。</p>
   </section>
 
@@ -339,6 +362,8 @@ function renderBatchCards() {
     if (latestS.totals && latestS.totals.selected !== undefined) {
       lines.push(kv("执行统计：", "已执行 " + (latestS.totals.executed || 0) + " / 选中 " + (latestS.totals.selected || 0) + "（未选中 " + (latestS.totals.unselected || 0) + "）"));
     }
+    if (latestS.selection && latestS.selection.target) lines.push(kv("执行来源", latestS.selection.target));
+    if (latestS.selection && latestS.selection.keyword) lines.push(kv("用例关键字", latestS.selection.keyword));
     if (latestS.selection && latestS.selection.markers) lines.push(kv("筛选：", latestS.selection.markers));
     batchBaseBody(suiteBody, latestS, lines);
     if (displayS && displayS.historical) {
@@ -589,6 +614,8 @@ function setRunningUI(running, modeLabel) {
   $("#busyBadge").hidden = !running;
   $("#btnSuite").disabled = running;
   $("#btnSmoke").disabled = running;
+  lockScenarios(running);
+  $("#btnBusiness").disabled = running;
   $("#btnTour").disabled = running;
   if (running) {
     $("#runBanner").hidden = false;
@@ -615,19 +642,101 @@ async function pollState() {
     setTimeout(pollState, 3000);
   }
 }
-async function triggerRun(mode) {
+const cases = DATA.catalog || [];
+const recent = DATA.suite.latest || {};
+const failures = (recent.tests || []).filter(t => ["failed","error"].includes(t.status));
+function lockScenarios(busy) {
+  $("#moduleRun").disabled = $("#caseRun").disabled = busy || FILE_MODE || !cases.length;
+  $("#runPlan").disabled = busy || FILE_MODE;
+  $("#retryRun").disabled = busy || FILE_MODE || !failures.length;
+}
+function initScenarios() {
+  const modules = $("#moduleSelect"), picker = $("#caseSelect");
+  for (const group of new Set(cases.map(x=>x.group))) modules.add(new Option(group,group));
+  function refill() {
+    picker.replaceChildren();
+    cases.filter(x=>x.group===modules.value).forEach(x=>{
+      picker.add(new Option("["+x.mode+"] "+x.title+" · "+x.id.split("::").pop(),x.id));
+    });
+  }
+  refill();
+  modules.onchange=refill;
+  $("#moduleRun").onclick=()=>triggerRun("module",modules.value);
+  $("#caseRun").onclick=()=>triggerRun("case",picker.value);
+  $("#retryRun").onclick=()=>triggerRun("retry",recent.run_id);
+  const counts={};
+  const modes=new Map(cases.map(x=>[x.id,x.mode]));
+  for (const row of recent.tests || []) {
+    const type=modes.get(row.nodeid)||"未分类";
+    const c=counts[type] ||= [0,0];
+    c[0]+=Number(row.status==="passed"); c[1]++;
+  }
+  $("#scenarioSummary").textContent = cases.length ?
+    "最近批次通过 / 选中　"+Object.entries(counts).map(([k,v])=>k+" "+v.join("/")).join("　")+
+    "　失败或异常 "+failures.length+" 条" : "首次运行全部用例或冒烟回归后生成场景目录";
+  initPlans();
+  lockScenarios(false);
+}
+function initPlans(){
+  const key="megashot.ui.plans.v1", selector=$("#plans"), name=$("#planName");
+  let plans=[], ids=[];
+  try { plans=JSON.parse(localStorage.getItem(key)||"[]"); } catch {}
+  function draw(){
+    const list=$("#planList");
+    list.replaceChildren();
+    for(const id of ids){
+      const item=cases.find(x=>x.id===id);
+      const li=el("li","hint",item ? item.group+" · "+item.title+" · "+id.split("::").pop() : "已失效 "+id);
+      const remove=el("button","btn","移除");
+      remove.onclick=()=>{ ids=ids.filter(x=>x!==id); draw(); };
+      li.appendChild(remove); list.appendChild(li);
+    }
+  }
+  function options(){
+    selector.replaceChildren(new Option("新建场景",""));
+    for(const p of plans) selector.add(new Option(p.name,p.name));
+  }
+  function persist(){
+    try { localStorage.setItem(key,JSON.stringify(plans)); }
+    catch { alert("当前浏览器禁止本地保存"); }
+    options();
+  }
+  options();
+  selector.onchange=()=>{
+    const plan=plans.find(p=>p.name===selector.value);
+    name.value=selector.value; ids=plan ? [...plan.ids] : []; draw();
+  };
+  $("#addCase").onclick=()=>{
+    const id=$("#caseSelect").value;
+    if(id && !ids.includes(id)) ids.push(id);
+    draw();
+  };
+  $("#savePlan").onclick=()=>{
+    const title=name.value.trim();
+    if(!ids.length||!title) return alert("请填写名称并加入用例");
+    if(plans.some(p=>p.name===title)&&!confirm("覆盖同名场景？")) return;
+    plans=plans.filter(p=>p.name!==title); plans.push({name:title,ids:[...ids]});
+    persist(); selector.value=title;
+  };
+  $("#deletePlan").onclick=()=>{
+    if(!selector.value||!confirm("删除当前已保存场景？")) return;
+    plans=plans.filter(p=>p.name!==selector.value); persist(); selector.onchange();
+  };
+  $("#runPlan").onclick=()=>triggerRun("plan",{name:name.value.trim(),ids});
+}
+async function triggerRun(mode,target="") {
   const username = $("#username").value.trim();
   const password = $("#password").value;
-  if (!username || !password) {
+  if ((!username || !password) && !["case","module","retry","plan"].includes(mode)) {
     alert("请先填写测试账号和密码（仅用于本次运行，不会保存）");
     return;
   }
-  setRunningUI(true, mode === "tour" ? "正在点击巡检并截图…" : (mode === "smoke" ? "正在运行冒烟用例…" : "正在运行全部用例…"));
+  setRunningUI(true, target ? "正在执行所选场景…" : mode === "business" ? "正在运行业务查询回归…" : mode === "tour" ? "正在点击巡检并截图…" : (mode === "smoke" ? "正在运行冒烟用例…" : "正在运行全部用例…"));
   try {
     const res = await fetch("/api/run", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode, headed: $("#headed").checked, username, password })
+      body: JSON.stringify({ mode, target, headed: $("#headed").checked, username, password })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "启动失败");
@@ -655,6 +764,7 @@ function bindEvents() {
   $("#lightbox").addEventListener("click", () => $("#lightbox").classList.remove("open"));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#lightbox").classList.remove("open"); });
   $("#btnSuite").addEventListener("click", () => triggerRun("suite"));
+  $("#btnBusiness").addEventListener("click", () => triggerRun("business"));
   $("#btnSmoke").addEventListener("click", () => triggerRun("smoke"));
   $("#btnTour").addEventListener("click", () => triggerRun("tour"));
 }
@@ -668,10 +778,12 @@ function init() {
   renderTour();
   renderHistory();
   bindEvents();
+  initScenarios();
   if (FILE_MODE) {
     $("#fileHint").hidden = false;
     $("#btnSuite").disabled = true;
     $("#btnSmoke").disabled = true;
+    $("#btnBusiness").disabled = true;
     $("#btnTour").disabled = true;
   } else {
     pollState();

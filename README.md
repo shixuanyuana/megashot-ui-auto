@@ -2,7 +2,17 @@
 
 针对 **AI 赛事云导播平台** 测试环境 `https://z.megashot.cn:9022` 的界面点击自动化，基于 **Python + Playwright + pytest**，重点覆盖 `/recording`（录像列表）页面的真实交互，并对左侧全部 17 个菜单做主内容区校验。所有用例只通过界面点击和断言完成，不直接调用后端接口，也不执行删除、设为热门、录制新视频等写操作。
 
-## 运行结果
+## 场景管理与跨模块回归
+
+当前目录共 129 条，按执行内容分为 67 条真实页面、30 条模拟、32 条规则与框架验证。登录需求单独计算，部分模拟用例也要先登录。首次运行冒烟回归或全部用例后，启动看板服务，按模块、单条、最近批次失败项或自定义场景运行。[场景说明与验证边界](场景操作说明.md)
+
+在已经配置测试环境凭据的终端使用 `python run_ui.py -k test_scenario` 可运行第二批新增的 23 条场景。使用 `python run_ui.py -k "test_scenario or test_business"` 运行两批共 46 条新增用例。
+
+## 业务查询回归
+
+新增 [23 条业务用例与接口场景对照](业务查询回归.md)。在看板点击「业务查询回归」或用 `python run_ui.py -k test_business` 执行。15 条真实查询、8 条前端模拟均已单独验证通过。
+
+## 新增用例前的历史运行结果
 
 - 真实测试环境完整回归（`https://z.megashot.cn:9022`）：**83 passed，0 failed，0 skipped**，耗时约 3 分 12 秒
 - 冒烟回归（`--smoke`）：**8 passed**，约 52 秒
@@ -41,13 +51,13 @@ cd D:\megashot-ui-auto
 # 首次安装依赖（已创建 .venv 可跳过）
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# 完整回归：全部 83 条用例
+# 完整回归：全部 129 条用例
 .\.venv\Scripts\python.exe run_ui.py --username 你的账号 --password 你的密码
 
 # 冒烟回归：只跑带 @pytest.mark.smoke 的 8 条核心用例
 .\.venv\Scripts\python.exe run_ui.py --username 你的账号 --password 你的密码 --smoke
 
-# 公开检查：只跑无需测试账号的 46 条（离线守护 + 公开登录页），不提供账号也能跑
+# 公开检查：只跑无需测试账号的 62 条（离线守护 + 公开登录页），不提供账号也能跑
 .\.venv\Scripts\python.exe run_ui.py --public-only
 
 # 点击巡检并保存关键页面截图（输出到当前批次 artifacts/runs/<run_id>/tour/）
@@ -134,10 +144,15 @@ artifacts/
 
 直接双击 `artifacts/dashboard/index.html` 是只读模式；如需在页面上点击运行，请启动 `dashboard_server.py`。
 
-## 用例清单（83 条）
+## 用例清单（129 条）
 
 | 文件 | 条数 | 覆盖内容 |
 |---|---|---|
+| `tests/test_11_links.py` | 11 | 真实页面关联、权限列表、剪辑、收费规则、凭证账单 |
+| `tests/test_13_paging.py` | 4 | 虚拟列表 19、20、21、41 条边界与筛选复位 |
+| `tests/test_15_simulation.py` | 8 | 权限、集锦、打点、任务筛选、规则和面板、自动刷新、真实预约试算 |
+| `tests/test_09_business.py` | 15 | 八个页面的空态和恢复，直播名称、两类订单号与名称命中 |
+| `tests/test_10_business_mock.py` | 8 | 六种录像状态、同名不同 ID、刷新后状态变化 |
 | `tests/test_00_verdict_and_artifacts.py` | 17 | 离线回归：3 通过 37 跳过→部分跳过、`-k` 选 1→未选中不计待执行、全跳过/未选中/中断/全量通过、失败与写入失败标签、通过率口径、结果收集器统计、看板历史回退与不虚构结果 |
 | `tests/test_01_login.py` | 5 | 登录页渲染（用户名/密码/登录按钮/语言按钮）、空提交必填校验、错误密码提示「密码错误」且不写 token、正确账号登录成功与账号菜单退出登录、未登录访问 `/recording` 重定向到 `/login` |
 | `tests/test_02_navigation.py` | 19 | 侧边栏 5 个分组与 17 个菜单链接的文案/路由；逐一展开分组并点击全部 17 个菜单，按路由配置校验**主内容区独有元素与合法空态**（空白主体或业务错误提示直接失败，失败信息含菜单名与缺失元素）；菜单选中态、顶部页签、无脚本异常；页签在已打开页面间切换 |
@@ -156,7 +171,7 @@ artifacts/
 - **响应绑定**：列表、筛选、清空、刷新都按实际请求路径 `/develop/recordings`、GET 方法与筛选参数匹配响应，避免读到旧请求的返回。
 - **显式等待**：菜单就绪、目标视图、表格或空态、悬浮按钮可见均使用显式等待与条件断言，不使用固定 `sleep` 或全站网络空闲等待。
 - **分阶段失败取证**：登录失败（`setup:auth_state`）、打开录像页失败（`setup:recording_page`）在浏览器上下文关闭前截图留证，普通用例在 setup/call/teardown 失败时取证；截图遮罩账号等敏感输入框，失败原因经脱敏后写入报告，截图本身失败也会记录原因而不掩盖原错误。
-- **分层标记**：`smoke`（8 条冒烟）、`login`、`login_required`（需要真实登录态的 37 条），可用 `-m` 自由组合；`--public-only` 等价于 `-m "not login_required"`，无需账号即可验证离线守护与公开登录页。
+- **分层标记**：`smoke`（8 条冒烟）、`login`、`login_required`（需要真实登录态的 67 条），可用 `-m` 自由组合；`--public-only` 等价于 `-m "not login_required"`，无需账号即可验证离线守护与公开登录页。
 
 ## 工程结构
 

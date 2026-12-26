@@ -70,7 +70,7 @@ def test_clip_tasks_drawer_opens_with_filters_and_table(recording_page):
         expect(radio).to_be_visible()
     expect(drawer.locator("#form_item_recording_name")).to_be_visible()
     expect(drawer.locator("#form_item_created_by")).to_have_count(1)
-    expect(drawer.get_by_text("暂无数据").or_(drawer.locator("tbody tr.ant-table-row").first)).to_be_visible(timeout=10000)
+    expect(drawer.locator("tr.ant-table-placeholder").get_by_text("暂无数据", exact=True).or_(drawer.locator("tbody tr.ant-table-row").first)).to_be_visible(timeout=10000)
 
     rp.close_drawer(drawer)
 
@@ -83,6 +83,6 @@ def test_clip_tasks_drawer_search_no_result(recording_page):
     name_input = drawer.locator("#form_item_recording_name")
     name_input.fill(keyword)
     name_input.press("Enter")
-    expect(drawer.get_by_text("暂无数据")).to_be_visible(timeout=10000)
+    expect(drawer.locator("tr.ant-table-placeholder").get_by_text("暂无数据", exact=True)).to_be_visible(timeout=10000)
     expect(name_input).to_have_value(keyword)
     rp.close_drawer(drawer)

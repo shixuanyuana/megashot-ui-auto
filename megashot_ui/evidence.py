@@ -9,6 +9,9 @@ from typing import Any
 from urllib.parse import urlparse
 
 MASK_SELECTORS = (
+    ".reservation-container tbody, .order-container tbody, .recording-order-refund-container tbody",
+    ".payment-voucher-container tbody, .user-container tbody",
+    "input[placeholder='授权码'], input[placeholder='订单号']",
     "#form_item_password",
     "#form_item_username",
     "input[type='password']",

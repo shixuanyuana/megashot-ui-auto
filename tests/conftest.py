@@ -104,6 +104,7 @@ def pytest_configure(config: pytest.Config) -> None:
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """自动标记需要测试环境账号的用例，便于 --public-only 只跑公开登录页检查。"""
+    from megashot_ui.scenarios import select
     for item in items:
         names = set(getattr(item, "fixturenames", []) or [])
         if names & LOGIN_FIXTURES:
@@ -111,6 +112,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
                 item.add_marker(pytest.mark.login_required)
         if item.get_closest_marker("login_required") is not None and item.get_closest_marker("login") is None:
             item.add_marker(pytest.mark.login)
+    select(items, config, json.loads(os.getenv(ENV_SELECTION) or "{}"))
 
 
 # ---------- 浏览器夹具 ----------
